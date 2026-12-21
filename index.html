@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Shoot-Planer</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://www.tiktok.com; frame-src https://www.tiktok.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://www.tiktok.com https://api.open-meteo.com; frame-src https://www.tiktok.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="description" content="Planer für Auto-Foto- und Video-Shootings. Läuft offline auf dem Handy.">
 <meta name="theme-color" content="#0f1011">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -120,12 +120,24 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .compass svg{width:30px;height:30px}
 .scale{left:12px;bottom:10px;font-size:13px;color:var(--mut);flex-direction:column;gap:3px}
 .scale i{display:block;height:6px;border:2px solid var(--mut);border-top:0}
+.plan.cm .z{display:none}.plan.cm{height:44vh;min-height:0;margin-bottom:10px}.ptools[hidden]{display:none!important}
 .ptools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
 .panel{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:12px}
 .panel h3{font-size:18px}
 .ro{font-size:15px;color:var(--ink);background:var(--s2);border-radius:10px;padding:10px 12px}
 .ro small{display:block;color:var(--mut);font-size:13px}
 .hint{font-size:14px;color:var(--mut)}
+.sunc{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:10px 14px 14px;margin-top:10px}
+.sunl{display:flex;align-items:baseline;gap:10px;font-size:15px;color:var(--mut)}
+.sunl b{font-size:20px;font-stretch:115%;color:var(--ink);font-variant-numeric:tabular-nums}
+.sunl em{font-style:normal;font-weight:650;margin-left:auto}
+.sunc input{display:block;margin:2px 0 4px}
+.sunb{display:flex;height:6px;border-radius:3px;overflow:hidden;margin:0 8px}.sunb i{display:block}
+.btn:disabled{opacity:.45}
+.wx{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:12px}
+.wxb{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;height:48px}
+.wxb div{position:relative;background:var(--s2);border-radius:3px;overflow:hidden}
+.wxb i,.wxb u{position:absolute;left:0;right:0;bottom:0;background:#7d838b}.wxb u{background:#5bb0ff;left:25%;right:25%}
 
 /* ablauf */
 .day{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px;display:grid;gap:10px}
@@ -197,7 +209,7 @@ nav.nb a[aria-current=page]{color:var(--ink)}
 .pick button{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:center;text-align:left;background:var(--s2);border:1px solid var(--line);border-radius:14px;padding:8px}
 .pick .thumb{width:48px;height:60px}
 
-.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#111;border-radius:14px;padding:6px 6px 6px 16px;display:none;align-items:center;gap:12px;z-index:60;font-weight:600;font-size:15px;max-width:calc(100vw - 32px)}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#111;border-radius:14px;padding:6px 6px 6px 16px;display:none;align-items:center;gap:12px;z-index:60;width:max-content;font-weight:600;font-size:15px;max-width:calc(100vw - 32px)}
 .toast.on{display:flex}
 .toast span{flex:1 1 auto}body.running .toast{bottom:auto;top:calc(64px + env(safe-area-inset-top,0px))}button.thumb{border:0;padding:0}
 .toast button{flex:none;background:#111;color:#fff;border:0;border-radius:10px;min-height:40px;padding:0 14px;font-weight:700}

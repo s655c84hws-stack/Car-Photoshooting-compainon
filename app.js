@@ -39,10 +39,36 @@ const TPL=[
   {n:'Detail',t:'Detail',cam:'em10',lens:'p25',feq:50,fps:60,angle:'Augenhöhe',size:'Detail',move:'Push-in',beats:2,light:'day'},
   {n:'Interior',t:'Interior',cam:'p3',feq:20,fps:30,angle:'Augenhöhe',size:'Nah',move:'Schwenk',beats:2,light:'day'},
   {n:'Reveal',t:'Reveal',cam:'p3',feq:20,fps:60,angle:'Tief',size:'Totale',move:'Reveal',beats:8,light:'blue'}];
+const FTPL=[
+  {n:'Front ¾',t:'Front Dreiviertel',cam:'em10',lens:'p25',feq:50,ap:'4',ss:'',fmt:'4:5',angle:'Tief',size:'Totale',light:'gold'},
+  {n:'Heck ¾',t:'Heck Dreiviertel',cam:'em10',lens:'p25',feq:50,ap:'4',ss:'',fmt:'4:5',angle:'Tief',size:'Totale',light:'gold'},
+  {n:'Seite',t:'Seitenprofil',cam:'em10',lens:'kit',feq:84,ap:'8',ss:'',fmt:'3:2',angle:'Augenhöhe',size:'Totale',light:'gold'},
+  {n:'Mitzieher',t:'Mitzieher',cam:'em10',lens:'kit',feq:84,ap:'8',ss:'1/60',fmt:'3:2',angle:'Augenhöhe',size:'Totale',light:'gold'},
+  {n:'Detail',t:'Detail',cam:'em10',lens:'p25',feq:50,ap:'1.8',ss:'',fmt:'4:5',angle:'Augenhöhe',size:'Detail',light:'day'},
+  {n:'Interior',t:'Interior',cam:'em10',lens:'kit',feq:28,ap:'5.6',ss:'',fmt:'3:2',angle:'Augenhöhe',size:'Weit',light:'day'},
+  {n:'Lichtspuren',t:'Lichtspuren',cam:'em10',lens:'kit',feq:28,ap:'8',ss:'8 s',fmt:'2:3',angle:'Tief',size:'Totale',light:'night'}];
+const isF=x=>x?.kind==='foto';
+const FFMT=[['4:5','4:5 hoch'],['2:3','2:3 hoch'],['9:16','9:16 hoch'],['1:1','1:1'],['3:2','3:2 quer'],['16:9','16:9 quer']];
+const VFMT=[['9:16','9:16 hochkant'],['16:9','16:9 quer']];
+const APS={p25:[['1.8','f/1.8'],['2.8','f/2.8'],['4','f/4'],['5.6','f/5.6'],['8','f/8']],kit:[['offen','Offen'],['5.6','f/5.6'],['8','f/8'],['11','f/11']]};
+const SSP=['8 s','2 s','1/30','1/60','1/125','1/250','1/1000'];
+const apTxt=x=>(x.cam||'p3')==='p3'?'f/2.0':x.ap==='offen'?'offene Blende':x.ap?'f/'+x.ap:'';
+// Ein Shot darf nur Werte tragen, die Kamera, Objektiv und Art auch können.
+function fit(x){
+  const cam=x.cam||'p3';
+  if(isF(x)){
+    if(!FFMT.some(f=>f[0]===x.fmt))x.fmt='4:5';if(cam==='p3'&&+x.feq>40)x.feq=40;
+    if(cam==='p3'||!APS[lensOf(x)].some(o=>o[0]===x.ap))x.ap='';if(cam==='p3'&&/^[28] s$/.test(x.ss||''))x.ss='';
+    x.beats=0;x.move='';
+  }else{if(!VFMT.some(f=>f[0]===x.fmt))x.fmt='9:16';if(!CAMS[cam].fps.includes(+x.fps))x.fps=30}
+  return x;
+}
 const media=(x,m)=>x.vid?(m==='full'?`<video src="${blobUrl(x.vid)}" controls playsinline loop preload="metadata"></video>`:`<video src="${blobUrl(x.vid)}#t=0.1" muted playsinline preload="metadata"></video>${m==='card'?'<span class="pb"><svg class="i" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>':''}`):x.img?`<img src="${blobUrl(x.img)}" alt=""${m==='card'?' loading="lazy"':''}>`:'';
 const TAGS=['Rolling','Detail','Interior','Orbit','Low Angle','Transition','Nacht','Speed Ramp','Reveal','Reflexion'];
 const STAT=[['geplant','Geplant'],['gedreht','Gedreht'],['gepostet','Gepostet']];
-const fov=(feq,fmt)=>2*Math.atan((fmt==='16:9'?36:20.25)/(2*(feq||20)))/RAD;
+// Bildbreite in Kleinbild-mm. Fotos nutzen den ganzen Sensor: E-M10 4:3, Pocket 3 16:9 oder 1:1.
+const FW={em10:{'4:5':26,'2:3':23.1,'9:16':19.5,'1:1':26,'3:2':34.6,'16:9':34.6},p3:{'4:5':23,'2:3':20.25,'9:16':20.25,'1:1':28.8,'3:2':30.4,'16:9':36}};
+const fov=sp=>2*Math.atan(((sp.foto&&FW[sp.cam]?.[sp.fmt])||(sp.fmt==='16:9'?36:20.25))/(2*(sp.feq||20)))/RAD;
 const focalTxt=(c,feq)=>{feq=+feq||20;if(c==='em10')return `${nf(feq/2)} mm${feq===50?' f/1.8':''} · KB ${nf(feq)} mm`;const z=CAMS.p3.z.find(z=>z[0]===feq);return `${feq} mm${z?' · '+z[1]:''}`};
 const slow=f=>f>=48?` · ${nf(f/(f%25===0?25:f===48?24:30),1)}× Slow-Mo`:'';
 
@@ -73,6 +99,56 @@ const phaseAt=(sd,m)=>sd&&m!=null?(sd.runs.find(r=>m>=r.a&&m<=r.b)||{}).k:null;
 const statL=st=>(STAT.find(x=>x[0]===st)||STAT[0])[1];
 const whenTxt=s=>pd(s.date)?`${rel(s.date)} · ${fDate(s.date)}${s.time?' · '+esc(s.time):''}`:'Ohne Datum';
 const PH={night:['Dunkel','var(--night)'],blue:['Blaue Stunde','var(--blue)'],gold:['Golden Hour','var(--gold)'],day:['Tag','var(--day)']};
+
+/* ---------- Wetter (Open-Meteo) ---------- */
+// Es gehen nur auf zwei Stellen gerundete Koordinaten raus (rund 1 km), sonst nichts.
+const WXK='shoot-planer-wetter',wxTry={};let WX={};try{WX=JSON.parse(localStorage.getItem(WXK))||{}}catch{}
+const wxDays=s=>{const d=pd(s.date);return d?Math.round((d-pd(today()))/864e5):null};
+async function wxLoad(k){
+  const[la,ln]=k.split(','),c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
+  try{
+    const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'auto';
+    const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${ln}&hourly=cloud_cover,cloud_cover_low,precipitation_probability,temperature_2m&forecast_days=16&timezone=${encodeURIComponent(tz)}`,{signal:c.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+    if(!r.ok)throw 0;const h=(await r.json()).hourly;if(!Array.isArray(h?.time))throw 0;const d={};
+    h.time.forEach((x,i)=>{if(h.cloud_cover?.[i]==null)return;(d[x.slice(0,10)]??=[])[+x.slice(11,13)]=[h.cloud_cover[i],h.cloud_cover_low?.[i]??null,h.precipitation_probability?.[i]??null,h.temperature_2m?.[i]??null]});
+    WX[k]={at:Date.now(),d};for(const o of Object.keys(WX))if(Date.now()-WX[o].at>3*864e5)delete WX[o];
+    try{localStorage.setItem(WXK,JSON.stringify(WX))}catch{}
+  }catch{wxTry[k].bad=true}finally{clearTimeout(t);wxTry[k].run=false}
+  if(!S.sheet&&!S.run&&!S.cmp&&!document.activeElement?.matches('input,select,textarea'))render();else S.late=1;
+}
+function wx(s){
+  const n=wxDays(s);if(s.lat==null||n==null||n<0||n>15)return null;
+  const k=(+s.lat).toFixed(2)+','+(+s.lng).toFixed(2),c=WX[k],y=wxTry[k];
+  if((!c||Date.now()-c.at>36e5)&&navigator.onLine&&!y?.run&&!(y&&Date.now()-y.at<3e5)){wxTry[k]={at:Date.now(),run:true};setTimeout(()=>wxLoad(k),0)}
+  return{h:c?.d[s.date]||null,at:c?.at,run:!!wxTry[k]?.run};
+}
+const wxGold=(s,sd)=>{const st=tmin(s.time);return st!=null&&st<720?sd?.gold.find(r=>r.a<720)||eveGold(sd):eveGold(sd)};
+const avg=l=>l.length?l.reduce((a,b)=>a+b,0)/l.length:null;
+// Fasst die Golden Hour zusammen, ohne Golden Hour die drei Stunden ab Start.
+function wxSum(s,sd){
+  const w=wx(s);if(!w?.h)return null;const st=tmin(s.time),g=wxGold(s,sd),a=g?g.a:st??720,b=g?g.b:a+180;
+  const hr=(x,y)=>{const l=[];for(let i=Math.floor(x/60);i<=Math.min(23,Math.floor(y/60));i++)if(w.h[i])l.push([i,...w.h[i]]);return l};
+  const l=hr(a,b);if(!l.length)return null;const vals=(r,i)=>r.map(x=>x[i]).filter(v=>v!=null);
+  const c=Math.round(avg(vals(l,1))),low=avg(vals(l,2))??c,t=avg(vals(l,4)),all=hr(Math.min(st??a,a),b),wet=all.filter(x=>x[3]!=null).sort((x,y)=>y[3]-x[3])[0];
+  const name=g?'Golden Hour':'Ab '+mm(a);let v,good=1;
+  if(c<=25)v=g?'Klarer Himmel, die Golden Hour sollte kommen.':'Klarer Himmel.';
+  else if(low<35&&c>25)v=g?'Kaum tiefe Wolken, dafür welche weiter oben. Das kann richtig gut leuchten.':'Hohe Wolken, unten weitgehend frei.';
+  else if(c<70)v=g?'Wechselhaft. Goldenes Licht ist möglich, aber nicht sicher.':'Wechselnd bewölkt.';
+  else{good=0;v=g?'Eher grau, mit goldenem Licht würde ich nicht rechnen. Dafür weiches Licht und wenig harte Reflexe im Lack.':'Stark bewölkt, weiches Licht ohne harte Reflexe.'}
+  return{name,c,t:t==null?null:Math.round(t),rain:wet?wet[3]:null,rainAt:wet?wet[0]:null,v,good,at:w.at};
+}
+const wxShort=z=>`${z.c} % Wolken${z.rain>=30?` · ${z.rain} % Regen`:''}${z.t!=null?` · ${z.t}°`:''}`;
+function wxDay(s,sd){
+  const n=wxDays(s);if(n==null||n<0||s.lat==null)return '';
+  if(n>15){const d=pd(s.date);d.setDate(d.getDate()-15);return `<p class="hint">Eine Wettervorhersage gibt es ab ${d.getDate()}. ${MO[d.getMonth()]}, also gut zwei Wochen vorher.</p>`}
+  const w=wx(s);if(!w.h)return `<p class="hint">${w.run?'Wetter lädt…':!navigator.onLine?'Für das Wetter brauchst du einmal Internet.':w.at?'Für diesen Tag gibt es noch keine Vorhersage.':'Das Wetter ist gerade nicht erreichbar.'}</p>`;
+  const z=wxSum(s,sd),old=Date.now()-w.at>3*36e5;
+  return `<div class="wx"><div class="edit-h" style="margin:0"><span>Wolken und Regen</span><b>${z?`${z.name} ${wxShort(z)}`:''}</b></div>
+  <div class="wxb" role="img" aria-label="Wolken und Regen über den Tag">${Array.from({length:24},(_,i)=>{const h=w.h[i];return `<div>${h?`<i style="height:${h[0]}%"></i>${h[2]>=30?`<u style="height:${h[2]}%"></u>`:''}`:''}</div>`}).join('')}</div>
+  <div class="lgd"><span><i style="background:#7d838b"></i>Wolken</span><span><i style="background:#5bb0ff"></i>Regen ab 30 %</span></div>
+  ${z?`<p class="dmsg ${z.good?'':'w'}" style="margin:0"><b>${z.v}</b>${z.rain>=30?` Regenrisiko ${z.rain} % gegen ${z.rainAt} Uhr.`:''}</p>`:''}
+  <p class="hint" style="font-size:13px">${n>5?'So weit im Voraus ist das nur eine grobe Richtung. ':''}${old?`Stand ${new Date(w.at).toLocaleString('de-DE',{weekday:'short',hour:'2-digit',minute:'2-digit'})}. `:''}Wetter: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p></div>`;
+}
 
 function parseLL(s){
   if(!s)return null;try{s=decodeURIComponent(s)}catch{}
@@ -138,13 +214,15 @@ const go=h=>{if(location.hash==='#'+h){readRoute();render()}else location.hash=h
 /* ---------- plan model ---------- */
 const defCar=()=>({id:'car',t:'car',x:0,y:0,r:-90,L:4.6,W:1.85});
 const planOf=s=>S.pw[s.id]||s.plan||{north:0,items:[defCar()]};
+const northOf=s=>S.cmp?.sid===s.id?S.cmp.n:planOf(s).north||0;
+const sunMin=s=>S.sunT?.sid===s.id?S.sunT.m:tmin(s.time)??720;
 function workPlan(s){if(!S.pw[s.id])S.pw[s.id]=structuredClone(planOf(s));return S.pw[s.id]}
 async function savePlan(s){const p=S.pw[s.id];if(!p)return;const cur=S.shoots[s.id];if(!cur)return;S.shoots[s.id]={...cur,plan:clean(p)};await write('shoots',s.id,r=>r.update({plan:clean(p)}));if(S.pw[s.id]===p&&!S.drag)delete S.pw[s.id]}
 const carOf=p=>p.items.find(i=>i.t==='car')||defCar();
-function spec(it){const sh=it.shotId&&S.shots[it.shotId],x=sh||it;return{cam:x.cam||'p3',feq:x.feq||20,fmt:x.fmt||'9:16',lens:lensOf(x),shot:sh||null}}
+function spec(it){const sh=it.shotId&&S.shots[it.shotId],x=sh||it;return{cam:x.cam||'p3',feq:x.feq||20,fmt:x.fmt||'9:16',lens:lensOf(x),foto:isF(x),shot:sh||null}}
 function corners(c){const L=c.L||4.6,W=c.W||1.85,co=Math.cos(c.r*RAD),si=Math.sin(c.r*RAD);return[[L/2,W/2],[L/2,-W/2],[-L/2,-W/2],[-L/2,W/2]].map(([x,y])=>[c.x+x*co-y*si,c.y+x*si+y*co])}
 function frame(cam,car,sp){
-  const f=fov(sp.feq,sp.fmt)*RAD;let mn=1e9,mx=-1e9,behind=false;
+  const f=fov(sp)*RAD;let mn=1e9,mx=-1e9,behind=false;
   for(const[x,y]of corners(car)){let a=Math.atan2(y-cam.y,x-cam.x)-cam.r*RAD;a=Math.atan2(Math.sin(a),Math.cos(a));if(Math.abs(a)>Math.PI/2)behind=true;mn=Math.min(mn,a);mx=Math.max(mx,a)}
   return{d:Math.hypot(car.x-cam.x,car.y-cam.y),fill:(mx-mn)/f,inside:!behind&&mn>=-f/2&&mx<=f/2,vis:!behind&&mx>-f/2&&mn<f/2,f,width:2*Math.hypot(car.x-cam.x,car.y-cam.y)*Math.tan(f/2)};
 }
@@ -173,15 +251,15 @@ function planSVG(s,o){
   const p=planOf(s),car=carOf(p),u=o.u,col=s.color||'#a9adb2';let defs='',g='',cones='',paths='',cams='',marks='',hd='';
   if(o.grid){const[x0,y0,w,h]=o.vb;for(let x=Math.floor(x0);x<=x0+w;x++)g+=`<line x1="${x}" y1="${y0}" x2="${x}" y2="${y0+h}" stroke="#fff" stroke-opacity="${x%5?0.045:0.1}" vector-effect="non-scaling-stroke"/>`;for(let y=Math.floor(y0);y<=y0+h;y++)g+=`<line x1="${x0}" y1="${y}" x2="${x0+w}" y2="${y}" stroke="#fff" stroke-opacity="${y%5?0.045:0.1}" vector-effect="non-scaling-stroke"/>`}
   // sun
-  const sm=tmin(s.time)??720,sun=sunAt(s,sm);
-  if(sun){const a=((p.north||0)+sun.az)*RAD,R=o.vb?Math.min(o.vb[2],o.vb[3])*(o.grid&&!o.fit?0.42:0.36):9,sx=car.x+Math.sin(a)*R,sy=car.y-Math.cos(a)*R,up=sun.alt>0;
+  const sm=o.live?sunMin(s):tmin(s.time)??720,sun=sunAt(s,sm);
+  if(sun){const a=((o.live?northOf(s):p.north||0)+sun.az)*RAD,R=o.vb?Math.min(o.vb[2],o.vb[3])*(o.grid&&!o.fit?0.42:0.36):9,sx=car.x+Math.sin(a)*R,sy=car.y-Math.cos(a)*R,up=sun.alt>0;
     g+=`<line x1="${sx}" y1="${sy}" x2="${car.x}" y2="${car.y}" stroke="#e9a83b" stroke-opacity="${up?.5:.2}" stroke-dasharray="4 6" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
     <g transform="translate(${sx} ${sy}) scale(${u})" opacity="${up?1:.45}"><circle r="11" fill="#e9a83b"/>${[0,45,90,135,180,225,270,315].map(d=>`<line x1="${Math.cos(d*RAD)*15}" y1="${Math.sin(d*RAD)*15}" x2="${Math.cos(d*RAD)*20}" y2="${Math.sin(d*RAD)*20}" stroke="#e9a83b" stroke-width="2.5" stroke-linecap="round"/>`).join('')}
-    <text y="38" text-anchor="middle" fill="#e9a83b" font-size="13" font-weight="700">${esc(s.time||'12:00')} · ${nf(sun.alt,0)}°</text></g>`}
+    <text y="38" text-anchor="middle" fill="#e9a83b" font-size="13" font-weight="700">${mm(sm)} · ${nf(sun.alt,0)}°</text></g>`}
   for(const it of p.items){
     const sel=o.sel===it.id;
     if(it.t==='cam'){
-      const sp=spec(it),f=fov(sp.feq,sp.fmt)*RAD,fr=frame(it,car,sp),D=clamp(fr.d+3,5,45),r=it.r*RAD,x1=it.x+Math.cos(r-f/2)*D,y1=it.y+Math.sin(r-f/2)*D,x2=it.x+Math.cos(r+f/2)*D,y2=it.y+Math.sin(r+f/2)*D;
+      const sp=spec(it),f=fov(sp)*RAD,fr=frame(it,car,sp),D=clamp(fr.d+3,5,45),r=it.r*RAD,x1=it.x+Math.cos(r-f/2)*D,y1=it.y+Math.sin(r-f/2)*D,x2=it.x+Math.cos(r+f/2)*D,y2=it.y+Math.sin(r+f/2)*D;
       const gid='g'+it.id;defs+=`<radialGradient id="${gid}" gradientUnits="userSpaceOnUse" cx="${it.x}" cy="${it.y}" r="${D}"><stop offset="0" stop-color="#ff3d2e" stop-opacity="${sel?.45:.3}"/><stop offset="1" stop-color="#ff3d2e" stop-opacity="0"/></radialGradient>`;
       cones+=`<path d="M${it.x} ${it.y}L${x1} ${y1}A${D} ${D} 0 0 1 ${x2} ${y2}Z" fill="url(#${gid})"/><path d="M${x1} ${y1}L${it.x} ${it.y}L${x2} ${y2}" fill="none" stroke="#ff3d2e" stroke-opacity="${sel?.8:.4}" stroke-width="1.2" vector-effect="non-scaling-stroke"/>`;
       if(it.path==='line'&&it.ex!=null){const a=Math.atan2(it.ey-it.y,it.ex-it.x);paths+=`<line x1="${it.x}" y1="${it.y}" x2="${it.ex}" y2="${it.ey}" stroke="#efeee9" stroke-width="2" stroke-dasharray="7 6" vector-effect="non-scaling-stroke"/>${arrowHead(it.ex,it.ey,a,u,'#efeee9')}`;if(sel)hd+=`<g data-k="end:${it.id}"><circle cx="${it.ex}" cy="${it.ey}" r="${24*u}" fill="transparent"/><circle cx="${it.ex}" cy="${it.ey}" r="${9*u}" fill="#0f1011" stroke="#efeee9" stroke-width="2" vector-effect="non-scaling-stroke"/></g>`}
@@ -228,7 +306,8 @@ function drehplan(s){
 }
 const winTxt=w=>!w?'':w[0]==null?'bis '+mm(w[1]):w[1]==null?'ab '+mm(w[0]):mm(w[0])+'–'+mm(w[1]);
 function runList(sid){const s=S.shoots[sid],dp=s&&drehplan(s);return dp?dp.flatMap(g=>g.shots):shotsOf(sid)}
-const shotMeta=x=>[CAMS[x.cam||'p3'].s,focalTxt(x.cam||'p3',x.feq||20),x.fmt||'9:16',(x.fps||30)+' fps'+slow(x.fps||30),x.angle,x.size,x.move,x.beats?x.beats+(x.beats==1?' Beat':' Beats'):'',x.light?lightL(x.light):''].filter(Boolean);
+const camTxt=x=>isF(x)&&x.cam==='em10'?`${nf((+x.feq||50)/2)} mm · KB ${nf(+x.feq||50)} mm`:focalTxt(x.cam||'p3',x.feq||20);
+const shotMeta=x=>isF(x)?['Foto',CAMS[x.cam||'p3'].s,camTxt(x),x.fmt||'4:5',apTxt(x),x.ss,x.angle,x.size,x.light?lightL(x.light):''].filter(Boolean):[CAMS[x.cam||'p3'].s,focalTxt(x.cam||'p3',x.feq||20),x.fmt||'9:16',(x.fps||30)+' fps'+slow(x.fps||30),x.angle,x.size,x.move,x.beats?x.beats+(x.beats==1?' Beat':' Beats'):'',x.light?lightL(x.light):''].filter(Boolean);
 function progress(s){const l=shotsOf(s.id);return[l.filter(x=>x.done).length,l.length]}
 function bannerH(){
   if(S.dbs==='none')return '';
@@ -242,16 +321,16 @@ function vHome(){
   const up=all.filter(s=>(s.date||'9999')>=t&&s.status!=='gepostet').sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
   const hero=up[0]||all.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
   const rest=all.filter(s=>s!==hero).sort((a,b)=>{const fa=(a.date||'9999')>=t,fb=(b.date||'9999')>=t;return fa!==fb?(fa?-1:1):fa?(a.date||'9999').localeCompare(b.date||'9999'):(b.date||'').localeCompare(a.date||'')});
-  const sd=sunDay(hero),g=eveGold(sd),[dn,tot]=progress(hero);
+  const sd=sunDay(hero),g=eveGold(sd),wz=wxSum(hero,sd),[dn,tot]=progress(hero);
   return `<a class="hero" href="#s-${esc(hero.id)}"><div class="pl">${staticPlan(hero,420,320)}</div><div class="tx"><p class="when">${whenTxt(hero)}</p><h1>${esc(hero.title||'Ohne Titel')}</h1>${hero.place?`<p class="where">${esc(hero.place)}</p>`:''}
-  <div class="facts"><span class="fact">${tot?`${dn}/${tot} Shots im Kasten`:'Noch keine Shots'}</span>${sd?`<span class="fact">${sunTxt(sd)}</span>`:''}${g?`<span class="fact"><i class="d" style="background:var(--gold)"></i>Golden Hour ${mm(g.a)}–${mm(g.b)}</span>`:''}${hero.song?`<span class="fact">${esc(hero.song)}${hero.bpm?' · '+esc(hero.bpm)+' BPM':''}</span>`:''}</div></div></a>
+  <div class="facts"><span class="fact">${tot?`${dn}/${tot} Shots im Kasten`:'Noch keine Shots'}</span>${sd?`<span class="fact">${sunTxt(sd)}</span>`:''}${g?`<span class="fact"><i class="d" style="background:var(--gold)"></i>Golden Hour ${mm(g.a)}–${mm(g.b)}</span>`:''}${wz?`<span class="fact">${wxShort(wz)}</span>`:''}${hero.song?`<span class="fact">${esc(hero.song)}${hero.bpm?' · '+esc(hero.bpm)+' BPM':''}</span>`:''}</div></div></a>
   <div class="sec"><h2>Alle Shootings</h2><button class="btn" data-a="newShoot">${I(IC.plus)}Neu</button></div>
   <div class="list">${rest.length?rest.map(s=>{const d=pd(s.date),[a,b]=progress(s),st=s.status||'geplant';return `<a class="srow" href="#s-${esc(s.id)}"><div class="date">${d?`<b>${d.getDate()}</b><span>${MO[d.getMonth()]} ${String(d.getFullYear()).slice(2)}</span>`:'<b>–</b><span>offen</span>'}</div><div><h3>${esc(s.title||'Ohne Titel')}</h3><p>${esc(s.place||'Kein Ort')} · ${b?a+'/'+b+' Shots':'keine Shots'}${(()=>{const z=sunDay(s);return z&&z.set!=null?' · Untergang '+mm(z.set):''})()}</p></div><span class="st ${st}">${statL(st)}</span></a>`}).join(''):'<p class="hint">Sonst nichts geplant.</p>'}</div>`;
 }
 function emptyCar(){const s={id:'x',color:'#c4231c',plan:{north:0,items:[{id:'car',t:'car',x:0,y:0,r:-20,L:4.6,W:1.85},{id:'c1',t:'cam',x:-4.2,y:3.4,r:-35,cam:'p3',feq:20,fmt:'9:16',path:'orbit',sweep:70},{id:'c2',t:'cam',x:4.6,y:-1.2,r:175,cam:'em10',feq:50,fmt:'9:16'}]}};const[a,b,c,d]=bbox(s),w=c-a+6,h=w*0.62;return `<svg class="big" viewBox="${(a+c)/2-w/2} ${(b+d)/2-h/2} ${w} ${h}" aria-hidden="true">${planSVG(s,{u:w/320})}</svg>`}
 
 function vShoot(s){
-  const st=s.status||'geplant',sd=sunDay(s),g=eveGold(sd),mu=mapsUrl(s);
+  const st=s.status||'geplant',sd=sunDay(s),g=eveGold(sd),wz=wxSum(s,sd),mu=mapsUrl(s);
   const tabs=[['shots','Shots'],['set','Set'],['ablauf','Ablauf'],['refs','Refs']];
   let body='';
   if(S.tab==='set')body=vSet(s);else if(S.tab==='ablauf')body=vAblauf(s,sd);else if(S.tab==='refs')body=vRefs(s);else body=vShots(s);
@@ -263,6 +342,7 @@ function vShoot(s){
    ${s.song?(safe(s.songLink)?`<a class="cell" href="${esc(s.songLink)}" target="_blank" rel="noopener"><small>Song${s.bpm?' · '+esc(s.bpm)+' BPM':''}</small><b>${esc(s.song)}${s.artist?' – '+esc(s.artist):''}</b></a>`:`<div class="cell"><small>Song${s.bpm?' · '+esc(s.bpm)+' BPM':''}</small><b>${esc(s.song)}${s.artist?' – '+esc(s.artist):''}</b></div>`):`<button class="cell" data-a="editShoot"><small>Song</small><b>Noch kein Song</b></button>`}
    ${sd?`<div class="cell"><small>Sonne</small><b>${sunTxt(sd)}</b></div>`:`<button class="cell" data-a="editShoot"><small>Sonne</small><b>${s.lat==null?'Koordinaten eintragen':'Datum eintragen'}</b></button>`}
    ${g?`<div class="cell"><small>Golden Hour</small><b>${mm(g.a)}–${mm(g.b)}</b></div>`:''}
+   ${wz?`<button class="cell" style="grid-column:1/-1" data-a="tab" data-v="ablauf"><small>Wetter ${wz.name==='Golden Hour'?'zur Golden Hour':wz.name.toLowerCase()}</small><b>${wxShort(wz)}</b></button>`:''}
   </div>
   ${s.notes?`<p class="note" style="margin:-4px 0 14px;white-space:pre-wrap">${esc(s.notes)}</p>`:''}
   <div class="tabs" role="group">${tabs.map(([k,l])=>`<button data-a="tab" data-v="${k}" aria-pressed="${S.tab===k}">${l}</button>`).join('')}</div>
@@ -288,29 +368,38 @@ function vShots(s){
   ${idea?`<button class="thumb" data-a="editIdea" data-id="${esc(idea.id)}" aria-label="Referenz">${media(idea,'thumb')||I(IC.ext)}</button>`:'<span></span>'}</article>`}).join('');
   return `${ed}<div class="list">${items||'<p class="hint">Noch keine Shots. Leg los oder übernimm eine Idee aus deinen Refs.</p>'}</div><div style="margin-top:12px" class="row"><button class="btn pri" data-a="newShot">${I(IC.plus)}Shot hinzufügen</button></div>`;
 }
+function sunLbl(s,m){const sun=sunAt(s,m),k=phaseAt(sunDay(s),m),[n,c]=PH[k]||['',''];return `<b>${mm(m)}</b><span>${sun.alt>-0.8?`Sonne ${nf(Math.max(0,sun.alt),0)}° hoch`:'Sonne ist weg'}</span><em style="color:${k==='night'?'var(--mut)':c}">${n}</em>`}
+function sunCtl(s){
+  const sd=sunDay(s);if(!sd)return '';const st=tmin(s.time),m=sunMin(s),ex=st==null?[]:[st];
+  const lo=Math.floor(Math.max(0,Math.min(sd.rise==null?0:sd.rise-60,...ex))/5)*5,hi=Math.ceil(Math.min(1435,Math.max(sd.set==null?1435:sd.set+60,...ex))/5)*5;
+  const bar=sd.runs.map((r,i)=>[Math.max(r.a,lo),Math.min(sd.runs[i+1]?.a??1440,hi),r.k]).filter(r=>r[1]>r[0]);
+  return `<div class="sunc"><div class="sunl" id="sunl">${sunLbl(s,m)}</div><input type="range" id="p-sun" data-r="sun" min="${lo}" max="${hi}" step="5" value="${m}" aria-label="Uhrzeit für den Sonnenstand"><div class="sunb">${bar.map(([a,b,k])=>`<i style="flex:${b-a};background:${PH[k][1]}"></i>`).join('')}</div></div>`;
+}
 function vSet(s){
-  const p=planOf(s);
-  return `<div class="plan"><svg id="plan" aria-label="Set-Grundriss, von oben"></svg>
-  <div class="ov compass" aria-label="Norden"><svg viewBox="-15 -15 30 30" style="transform:rotate(${p.north||0}deg)"><path d="M0 -12L5 3H-5Z" fill="#ff3d2e"/><path d="M0 12L5 3H-5Z" fill="#70747a"/></svg></div>
+  const cm=S.cmp?.sid===s.id;
+  return `<div class="plan${cm?' cm':''}"><svg id="plan" aria-label="Set-Grundriss, von oben"></svg>
+  <div class="ov compass" aria-label="Norden"><svg viewBox="-15 -15 30 30" style="transform:rotate(${northOf(s)}deg)"><path d="M0 -12L5 3H-5Z" fill="#ff3d2e"/><path d="M0 12L5 3H-5Z" fill="#70747a"/></svg></div>
   <div class="ov z"><button data-a="zoom" data-v="in" aria-label="Vergrößern">${I(IC.plus)}</button><button data-a="zoom" data-v="out" aria-label="Verkleinern">${I(IC.minus)}</button><button data-a="zoom" data-v="fit" aria-label="Alles zeigen">${I(IC.fit)}</button></div>
   <div class="ov scale" id="scale"></div></div>
-  <div class="ptools"><button class="btn" data-a="addCam">${I(IC.plus)}Kamera</button><button class="btn" data-a="addMark">${I(IC.plus)}Marker</button></div>
+  ${cm?'':sunCtl(s)}
+  <div class="ptools"${cm?' hidden':''}><button class="btn" data-a="addCam">${I(IC.plus)}Kamera</button><button class="btn" data-a="addMark">${I(IC.plus)}Marker</button></div>
   <div id="panel">${panelH(s)}</div>`;
 }
 function chips(f,opts,cur,attr='pset'){return `<div class="chips">${opts.map(([v,l])=>`<button class="chip" data-a="${attr}" data-f="${f}" data-v="${esc(v)}" aria-pressed="${String(cur)===String(v)}">${esc(l)}</button>`).join('')}</div>`}
 const lensOf=x=>x.lens||((+x.feq||50)===50?'p25':'kit');
-function focalCtl(cam,feq,attr,rid,lens){
-  if(cam==='p3')return chips('feq',CAMS.p3.z.map(([v,l])=>[v,`${l} · ${v} mm`]),feq,attr);
+function focalCtl(cam,feq,attr,rid,lens,foto){
+  if(cam==='p3')return chips('feq',CAMS.p3.z.filter(z=>!foto||z[0]<=40).map(([v,l])=>[v,`${l} · ${v} mm`]),feq,attr);
   const L=CAMS.em10.lenses[lens]||CAMS.em10.lenses.p25,lc=chips('lens',Object.entries(CAMS.em10.lenses).map(([k,v])=>[k,v.n]),lens,attr);
   if(L.min===L.max)return lc+'<small>Festbrennweite, ≙ 50 mm KB. Enger geht nur durch näher ran. Dafür viel Unschärfe im Hintergrund bei f/1.8.</small>';
   return lc+`<input type="range" id="${rid}" data-r="freal" min="${L.min}" max="${L.max}" step="1" value="${clamp(Math.round(feq/2),L.min,L.max)}" aria-label="Brennweite">${chips('feq',L.pre.map(v=>[v*2,v+' mm']),feq,attr)}`;
 }
 function panelH(s){
   const p=planOf(s),it=p.items.find(i=>i.id===S.sel);
+  if(S.cmp?.sid===s.id)return `<div class="panel"><h3>Kompass läuft</h3><p class="hint">Halt das Handy flach und dreh dich, bis das Auto im Plan so steht wie in echt. Geh dafür ein paar Meter vom Auto weg, das Blech lenkt den Kompass ab.</p><div class="ro">Norden im Plan bei <b id="cmpv">${Math.round(northOf(s))}°</b><small id="cmpa">${cmpAcc()}</small></div><div class="row"><button class="btn" data-a="cmpNo">Abbrechen</button><button class="btn pri" data-a="cmpOk" ${S.cmp.got?'':'disabled'} style="flex:1">Passt so</button></div></div>`;
   if(!it){
-    const sun=sunAt(s,tmin(s.time)??720);
     return `<div class="panel"><h3>Set</h3><p class="hint">Ziehen verschiebt, der rote Punkt dreht. Ein Kästchen sind 1 m. Tipp aufs Auto oder eine Kamera, um sie einzustellen.</p>
-    <label class="fld"><span>Norden ausrichten · ${nf(p.north||0,0)}°</span><input type="range" id="p-north" data-r="north" min="0" max="355" step="5" value="${p.north||0}"><small>${sun?`Dreh den Plan, bis der Pfeil oben links wie in echt nach Norden zeigt. Dann stimmt die Sonne: ${esc(s.time||'12:00')} Uhr, ${nf(sun.alt,0)}° hoch${sun.alt<0?', schon unter dem Horizont':''}.`:'Mit Koordinaten und Datum beim Shooting zeigt der Plan, aus welcher Richtung die Sonne kommt.'}</small></label></div>`;
+    <button class="btn" data-a="cmpOn">${I('M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM15.5 8.5l-2 5-5 2 2-5z')}Mit Kompass ausrichten</button>
+    <label class="fld"><span>Norden ausrichten · ${nf(p.north||0,0)}°</span><input type="range" id="p-north" data-r="north" min="0" max="355" step="5" value="${p.north||0}"><small>${sunDay(s)?'Am Spot stellt der Kompass den Plan ein. Zu Hause geht es von Hand: Der rote Pfeil oben links muss nach Norden zeigen, dann stimmt die Sonne.':'Mit Koordinaten und Datum beim Shooting zeigt der Plan, aus welcher Richtung die Sonne kommt.'}</small></label></div>`;
   }
   if(it.t==='car'){
     const cur=Object.keys(SIZES).find(k=>SIZES[k][0]===it.L)||'';
@@ -326,8 +415,8 @@ function panelH(s){
   <div class="ro" id="ro">${roH(fr)}</div>
   <label class="fld"><span>Gehört zu Shot</span><select id="p-shot" data-r="shotId"><option value="">Keinem Shot</option>${l.map((x,i)=>`<option value="${esc(x.id)}" ${x.id===it.shotId?'selected':''}>${i+1}. ${esc(x.title||'Shot')}</option>`).join('')}</select>${sp.shot?'<small>Kamera, Brennweite und Format kommen jetzt vom Shot. Was du hier änderst, ändert den Shot.</small>':''}</label>
   <div class="fld"><span>Kamera</span>${chips('cam',[['p3','Osmo Pocket 3'],['em10','E-M10 III']],sp.cam)}</div>
-  <div class="fld"><span>Brennweite · <b id="fl">${focalTxt(sp.cam,sp.feq)}</b></span>${focalCtl(sp.cam,sp.feq,'pset','p-focal',sp.lens)}</div>
-  <div class="fld"><span>Format</span>${chips('fmt',[['9:16','9:16 hochkant'],['16:9','16:9 quer']],sp.fmt)}</div>
+  <div class="fld"><span>Brennweite · <b id="fl">${focalTxt(sp.cam,sp.feq)}</b></span>${focalCtl(sp.cam,sp.feq,'pset','p-focal',sp.lens,sp.foto)}</div>
+  <div class="fld"><span>Format</span>${chips('fmt',sp.foto?FFMT:VFMT,sp.fmt)}</div>
   <div class="fld"><span>Bewegung im Plan</span>${chips('path',[['','Keine'],['line','Fahrt'],['orbit','Orbit']],it.path||'')}</div>
   ${it.path==='orbit'?`<label class="fld"><span>Orbit-Winkel · <b id="swl">${it.sweep??90}°</b></span><input type="range" id="p-sweep" data-r="sweep" min="-270" max="270" step="15" value="${it.sweep??90}"></label>`:''}
   ${it.path==='line'?'<p class="hint">Zieh den weißen Endpunkt dahin, wo die Fahrt aufhört.</p>':''}
@@ -345,7 +434,7 @@ function vAblauf(s,sd){
     day=`<div class="day"><div class="edit-h" style="margin:0"><span>Licht am ${fDate(s.date)}</span><b>${ev.join(' · ')||'Sonne geht nicht auf'}</b></div>
     <div class="dbar">${sd.runs.map((r,i)=>`<div style="width:${((sd.runs[i+1]?.a??1440)-r.a)/14.4}%;background:${PH[r.k][1]}"></div>`).join('')}${mk.join('')}</div>
     <div class="dax"><span>0</span><span>6</span><span>12</span><span>18</span><span>24 Uhr</span></div>
-    <div class="lgd">${sd.gold.map(r=>L('gold',mm(r.a)+'–'+mm(r.b))).join('')}${sd.blue.map(r=>L('blue',mm(r.a)+'–'+mm(r.b))).join('')}<span><i style="background:var(--red)"></i>Start${s.time?' '+esc(s.time):''}</span></div></div>`;
+    <div class="lgd">${sd.gold.map(r=>L('gold',mm(r.a)+'–'+mm(r.b))).join('')}${sd.blue.map(r=>L('blue',mm(r.a)+'–'+mm(r.b))).join('')}<span><i style="background:var(--red)"></i>Start${s.time?' '+esc(s.time):''}</span></div>${wxDay(s,sd)}</div>`;
   }else day=`<div class="day"><p class="hint">Trag beim Shooting Datum und Koordinaten ein (Google-Maps-Link reicht), dann siehst du hier Golden Hour, blaue Stunde und Sonnenuntergang.</p><button class="btn" data-a="editShoot">${I(IC.pen)}Ort eintragen</button></div>`;
   const dp=drehplan(s);let plan;
   if(dp){plan=`<div class="sec"><h2 style="font-size:20px">Drehplan</h2><button class="btn" data-a="planToTl">In Ablauf übernehmen</button></div><div class="plan2">${dp.map(g=>{const len=g.w&&g.w[0]!=null&&g.w[1]!=null?g.w[1]-g.w[0]:null;return `<div class="ph"><i style="background:${g.k==='day'?'var(--day)':PH[g.k][1]}"></i><div><h3>${lightL(g.k)}${g.shots.some(x=>!x.light)?' & Egal':''}<small>${winTxt(g.w)||(sd?'':'Zeit fehlt')}${len&&g.k!=='day'?` · ${len} min, ca. ${Math.max(1,Math.round(len/g.shots.length))} min pro Shot`:''}</small></h3><p>${g.shots.map(x=>`<b>${shotsOf(s.id).indexOf(x)+1}</b> ${esc(x.title||'Shot')}${x.done?' (im Kasten)':''}`).join(' · ')}</p></div></div>`}).join('')}</div><p class="hint" style="margin:8px 0 16px">Der Set-Modus geht die Shots in dieser Reihenfolge durch. Die Reihenfolge im Edit bleibt, wie sie ist.</p>`}
@@ -388,7 +477,8 @@ function vIdeas(){
 /* ---------- render ---------- */
 function render(){
   if(S.drag){S.dirty=1;return}
-  S.dirty=0;
+  S.dirty=0;S.late=0;
+  if(S.cmp&&!(S.route.v==='shoot'&&S.route.id===S.cmp.sid&&S.tab==='set'))cmpStop();
   const a=$('#app'),ae=document.activeElement,keep=ae&&ae.id&&a.contains(ae)?{id:ae.id,v:ae.value,s:ae.selectionStart,e:ae.selectionEnd}:null;
   let h;const r=S.route;
   if(!loaded()&&S.dbs!=='slow')h='<p class="load">Lädt deine Shootings…</p>';
@@ -410,7 +500,7 @@ function drawPlan(){
   const svg=$('#plan'),s=S.shoots[S.route.id];if(!svg||!s)return;
   const cw=svg.clientWidth||360,ch=svg.clientHeight||400;if(!S.pv||S.pv.sid!==s.id)fitPlan(s,svg);
   const w=S.pv.w,h=w*ch/cw,vb=[S.pv.cx-w/2,S.pv.cy-h/2,w,h];
-  svg.setAttribute('viewBox',vb.join(' '));svg.innerHTML=planSVG(s,{u:w/cw,vb,grid:true,sel:S.sel});
+  svg.setAttribute('viewBox',vb.join(' '));svg.innerHTML=planSVG(s,{u:w/cw,vb,grid:true,sel:S.sel,live:true});
   const steps=[1,2,5,10,20],m=steps.find(x=>x/w*cw>=60)||20;$('#scale').innerHTML=`<span>${m} m</span><i style="width:${m/w*cw}px"></i>`;
 }
 function toW(svg,e){const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse())}
@@ -451,10 +541,21 @@ function mountPlan(s){
   svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);svg.addEventListener('lostpointercapture',up);
   svg.addEventListener('wheel',e=>{e.preventDefault();S.pv.w=clamp(S.pv.w*(e.deltaY>0?1.12:0.89),4,90);drawPlan()},{passive:false});
 }
+/* ---------- Kompass ---------- */
+const cmpAcc=()=>{const c=S.cmp;return !c?.got?'Warte auf den Kompass…':c.acc<0||c.acc>25?'Ungenau. Beweg das Handy in einer liegenden Acht.':c.acc?`Auf etwa ${Math.round(c.acc)}° genau`:''};
+function onHead(e){
+  const c=S.cmp,h=e.webkitCompassHeading;if(!c||h==null||h<0||Number.isNaN(h))return;
+  // Kurs = wohin die Oberkante zeigt. Im Querformat kommt die Drehung des Bildschirms dazu.
+  const n=((-(h+(screen.orientation?.angle??window.orientation??0)))%360+360)%360,first=!c.got;
+  if(first)c.n=n;else{const d=((n-c.n+540)%360)-180;c.n=(c.n+d*0.2+360)%360}
+  c.got=true;c.acc=e.webkitCompassAccuracy??0;if(first)$('#panel').innerHTML=panelH(S.shoots[c.sid]);
+  if(!c.raf)c.raf=requestAnimationFrame(()=>{c.raf=0;if(S.cmp!==c)return;const i=$('.compass svg'),v=$('#cmpv'),t=$('#cmpa');if(i)i.style.transform=`rotate(${c.n}deg)`;if(v)v.textContent=Math.round(c.n)%360+'°';if(t)t.textContent=cmpAcc();drawPlan()});
+}
+function cmpStop(){if(!S.cmp)return;removeEventListener('deviceorientation',onHead);clearTimeout(S.cmp.t);S.cmp=null}
 function curItem(){const s=S.shoots[S.route.id];if(!s)return[];const p=workPlan(s);return[s,p,p.items.find(i=>i.id===S.sel)]}
 function setSpec(f,v,commit){
   const[s,p,it]=curItem();if(!it)return;const sh=it.shotId&&S.shots[it.shotId];
-  const fix=n=>{if(f==='cam'){n.feq=v==='p3'?20:50;n.lens=v==='p3'?'':'p25'}if(f==='lens')n.feq=v==='p25'?50:28;return n};
+  const fix=n=>{if(f==='cam'){n.feq=v==='p3'?20:50;n.lens=v==='p3'?'':'p25'}if(f==='lens')n.feq=v==='p25'?50:28;return isF(n)?fit(n):n};
   if(sh&&['cam','feq','fmt','lens'].includes(f)){const n=fix({...sh,[f]:v});if(commit)put('shots',n);else S.shots[sh.id]=n;return}
   it[f]=v;fix(it);if(commit)savePlan(s);
 }
@@ -485,16 +586,19 @@ function sheetH(){
     const ideas=Object.values(S.ideas).filter(x=>x.shootId===d.shootId||x.id===d.ideaId||!x.shootId);
     const ref=`<label class="fld"><span>Referenz</span><select id="f-ideaId" data-f="ideaId"><option value="">Keine</option>${ideas.map(x=>`<option value="${esc(x.id)}" ${x.id===d.ideaId?'selected':''}>${x.vid?'Video · ':x.img?'Bild · ':''}${esc((x.note||dom(x.link)||'Idee').slice(0,60))}</option>`).join('')}</select></label>`;
     const meta=shotMeta({...d,beats:0});
-    h=(id?'':`<div class="fld"><span>Vorlage</span><div class="chips">${TPL.map((x,i)=>`<button class="chip" data-a="tpl" data-v="${i}" aria-pressed="${d._tpl===i}">${x.n}</button>`).join('')}</div></div>`)+
-    fT('Was passiert?','title',d,'z. B. Rolling von hinten links, Licht an')+
-    fC('Länge im Edit (Beats)','beats',BEATS.map(b=>[b,String(b)]),+d.beats)+fC('Licht','light',LIGHT,d.light||'')+ref+
+    const fo=isF(d),T=fo?FTPL:TPL;
+    h=fC('Art','kind',[['video','Video'],['foto','Foto']],fo?'foto':'video')+(id?'':`<div class="fld"><span>Vorlage</span><div class="chips">${T.map((x,i)=>`<button class="chip" data-a="tpl" data-v="${i}" aria-pressed="${d._tpl===i}">${x.n}</button>`).join('')}</div></div>`)+
+    fT(fo?'Was ist drauf?':'Was passiert?','title',d,fo?'z. B. Front Dreiviertel, Räder eingeschlagen':'z. B. Rolling von hinten links, Licht an')+
+    (fo?'':fC('Länge im Edit (Beats)','beats',BEATS.map(b=>[b,String(b)]),+d.beats))+fC('Licht','light',LIGHT,d.light||'')+ref+
     (!d._more?`<button class="sum" data-a="more"><span class="tags">${meta.map((t,j)=>`<span class="tag ${j<2?'k':''}">${esc(t)}</span>`).join('')}</span>${d.note?`<span class="note">${esc(d.note)}</span>`:''}<b>Kamera, Look und Notiz ändern</b></button>`:
     fC('Kamera','cam',[['p3','Osmo Pocket 3'],['em10','E-M10 III']],cam)+
-    `<div class="fld"><span>Brennweite · <b id="sfl">${focalTxt(cam,d.feq)}</b></span>${focalCtl(cam,d.feq||20,'chip','f-freal',lensOf(d))}</div>`+
-    fC('Format','fmt',[['9:16','9:16 hochkant'],['16:9','16:9 quer']],d.fmt||'9:16')+
-    `<div class="fld"><span>Bildrate</span><div class="chips">${CAMS[cam].fps.map(v=>`<button class="chip" data-a="chip" data-f="fps" data-n="1" data-v="${v}" aria-pressed="${+d.fps===v}">${v}</button>`).join('')}</div><small>${CAMS[cam].hint}</small></div>`+
-    fC('Perspektive','angle',ANG,d.angle)+fC('Einstellung','size',SIZE,d.size)+fC('Bewegung','move',MOVE,d.move)+
-    fA('Notiz','note',d,'Speed Ramp am Drop, Felge in Fokus …'));
+    `<div class="fld"><span>Brennweite · <b id="sfl">${camTxt(d)}</b></span>${focalCtl(cam,d.feq||20,'chip','f-freal',lensOf(d),fo)}</div>`+
+    fC('Format','fmt',fo?FFMT:VFMT,d.fmt||'9:16')+(fo?
+    (cam==='p3'?'<p class="hint">Blende ist fest bei f/2.0. Für Fotos ist die E-M10 fast immer die bessere Wahl.</p>':fC('Blende','ap',APS[lensOf(d)],d.ap)+(lensOf(d)==='kit'?'<p class="hint" style="margin-top:-8px">Offen heißt beim Kit f/3.5 bei 14 mm und f/5.6 bei 42 mm.</p>':''))+
+    fC('Verschlusszeit','ss',SSP.filter(v=>cam!=='p3'||!/^[28] s$/.test(v)),d.ss)+'<p class="hint" style="margin-top:-8px">1/30 bis 1/60 zieht beim Mitzieher den Hintergrund. 2 s und länger nur mit Stativ.</p>':
+    `<div class="fld"><span>Bildrate</span><div class="chips">${CAMS[cam].fps.map(v=>`<button class="chip" data-a="chip" data-f="fps" data-n="1" data-v="${v}" aria-pressed="${+d.fps===v}">${v}</button>`).join('')}</div><small>${CAMS[cam].hint}</small></div>`)+
+    fC('Perspektive','angle',ANG,d.angle)+fC('Einstellung','size',SIZE,d.size)+(fo?'':fC('Bewegung','move',MOVE,d.move))+
+    fA('Notiz','note',d,fo?'Räder eingeschlagen, Fokus auf den Scheinwerfer …':'Speed Ramp am Drop, Felge in Fokus …'));
     f=`${id?`<button class="btn del ic" data-a="delShot" aria-label="Löschen">${I(IC.trash)}</button><button class="btn ic" data-a="mvShot" data-v="-1" aria-label="Nach oben">${I(IC.up)}</button><button class="btn ic" data-a="mvShot" data-v="1" aria-label="Nach unten">${I(IC.down)}</button>`:''}<button class="btn pri" data-a="saveShot">Speichern</button>`;
   }else if(k==='idea'){
     t=id?'Idee':'Neue Idee';const ln=safe(d.link);
@@ -530,8 +634,9 @@ function sheetH(){
 }
 function openSheet(k,id,d){S.sheet={k,id,d};const sp=$('#sp');sp.innerHTML=sheetH();$('#sheet').classList.add('on');document.body.style.overflow='hidden';const fi=sp.querySelector('input[type=text],input[type=url]');if(fi&&!id&&k!=='assign'&&matchMedia('(hover:hover)').matches)fi.focus()}
 function reSheet(){const b=$('#spb'),y=b?b.scrollTop:0;$('#sp').innerHTML=sheetH();const nb=$('#spb');if(nb)nb.scrollTop=y}
-function closeSheet(){S.sheet=null;$('#sheet').classList.remove('on');document.body.style.overflow=''}
+function closeSheet(){S.sheet=null;$('#sheet').classList.remove('on');document.body.style.overflow='';if(S.late)render()}
 const sh=()=>S.sheet&&S.sheet.d;
+const id0=()=>S.sheet&&S.sheet.id;
 
 /* ---------- TikTok-Player ---------- */
 const isTT=u=>/^https:\/\/([a-z]+\.)?tiktok\.com\//i.test(u||'');
@@ -595,7 +700,7 @@ let runT;
 let wake=null;
 async function stayAwake(){try{if(S.run&&!document.hidden&&(!wake||wake.released))wake=await navigator.wakeLock.request('screen');if(!S.run)wake?.release()}catch{}}
 function openRun(){stayAwake();document.body.classList.add('running');renderRun();$('#run').classList.add('on');document.body.style.overflow='hidden';clearInterval(runT);runT=setInterval(()=>{const el=$('#rlight'),s=S.run&&S.shoots[S.run.sid];if(el&&s){el.innerHTML=lightNow(s);el.style.display=el.innerHTML?'':'none'}},30000)}
-function closeRun(){document.body.classList.remove('running');S.run=null;stayAwake();wake?.release?.().catch(()=>{});clearInterval(runT);$('#run').classList.remove('on');$('#run').innerHTML='';document.body.style.overflow=''}
+function closeRun(){document.body.classList.remove('running');S.run=null;stayAwake();wake?.release?.().catch(()=>{});clearInterval(runT);$('#run').classList.remove('on');$('#run').innerHTML='';document.body.style.overflow='';if(S.late)render()}
 function runGo(dir){const l=runList(S.run.sid);S.run.fin=false;S.run.i=clamp(S.run.i+dir,0,l.length-1);renderRun()}
 function renderRun(){
   const R=S.run,s=R&&S.shoots[R.sid],el=$('#run');if(!s){closeRun();return}
@@ -604,10 +709,10 @@ function renderRun(){
   const top=`<div class="rtop"><button class="btn ic ghost" data-a="closeRun" aria-label="Schließen">${I(IC.x)}</button><b>${R.fin?'Fertig':`${R.i+1} von ${l.length}`}</b><span class="rlight" id="rlight" ${lt?'':'style="display:none"'}>${lt}</span></div>
   <div class="dots">${l.map((y,j)=>`<i class="${y.done?'d':''} ${j===R.i&&!R.fin?'c':''}"></i>`).join('')}</div>`;
   if(R.fin){el.innerHTML=top+`<div class="fin"><h2>Alles im Kasten</h2><p class="hint">${dn} von ${l.length} Shots gedreht. Sauber.</p>${(s.status||'geplant')==='geplant'?`<button class="btn pri" data-a="runShot">Shooting als gedreht markieren</button>`:''}<button class="btn" data-a="runBack">Zurück zu den Shots</button><button class="btn ghost" data-a="closeRun">Schließen</button></div>`;return}
-  const sp=[['Kamera',`${CAMS[x.cam||'p3'].s} · ${focalTxt(x.cam||'p3',x.feq||20)}`],['Format',`${x.fmt||'9:16'} · ${x.fps||30} fps${slow(x.fps||30)}`],['Look',[x.angle,x.size].filter(Boolean).join(' · ')||'–'],['Bewegung',[x.move,x.beats?x.beats+(x.beats==1?' Beat':' Beats'):''].filter(Boolean).join(' · ')||'–']];
+  const sp=[['Kamera',`${CAMS[x.cam||'p3'].s} · ${camTxt(x)}`],...(isF(x)?[['Format',x.fmt||'4:5'],['Look',[x.angle,x.size].filter(Boolean).join(' · ')||'–'],['Belichtung',[apTxt(x),x.ss].filter(Boolean).join(' · ')||'–']]:[['Format',`${x.fmt||'9:16'} · ${x.fps||30} fps${slow(x.fps||30)}`],['Look',[x.angle,x.size].filter(Boolean).join(' · ')||'–'],['Bewegung',[x.move,x.beats?x.beats+(x.beats==1?' Beat':' Beats'):''].filter(Boolean).join(' · ')||'–']])];
   const med=idea&&(idea.vid||idea.img)?media(idea,'full'):idea&&ttBox(idea)?ttBox(idea):`<span class="big">${en}</span>`;
   el.innerHTML=top+`<div class="rmed" id="rmed">${med}${ln&&!(idea.vid||idea.img)&&!isTT(ln)?`<a class="btn" href="${esc(ln)}" target="_blank" rel="noopener">${I(IC.ext)}Referenz auf ${esc(dom(ln))} öffnen</a>`:''}</div>
-  <div class="rinfo" id="rinfo"><h2><span>${en}</span> ${esc(x.title||'Shot ohne Titel')}</h2>${di&&di.shot===x||x.light?`<div class="tags">${di&&di.shot===x?'<span class="tag dr">Drop-Shot</span>':''}${x.light?`<span class="tag l">${lightL(x.light)}</span>`:''}</div>`:''}<div class="spec">${sp.map(([k,v])=>`<div><small>${k}</small><b>${esc(v)}</b></div>`).join('')}</div>${x.note?`<p class="rnote">${esc(x.note)}</p>`:''}</div>
+  <div class="rinfo" id="rinfo"><h2><span>${en}</span> ${esc(x.title||'Shot ohne Titel')}</h2>${di&&di.shot===x||x.light||isF(x)?`<div class="tags">${isF(x)?'<span class="tag k">Foto</span>':''}${di&&di.shot===x?'<span class="tag dr">Drop-Shot</span>':''}${x.light?`<span class="tag l">${lightL(x.light)}</span>`:''}</div>`:''}<div class="spec">${sp.map(([k,v])=>`<div><small>${k}</small><b>${esc(v)}</b></div>`).join('')}</div>${x.note?`<p class="rnote">${esc(x.note)}</p>`:''}</div>
   <div class="rbot"><button class="btn" data-a="runNav" data-v="-1" aria-label="Vorheriger Shot" ${R.i?'':'disabled'}>${I(IC.back)}</button><button class="btn ${x.done?'':'pri'}" data-a="runDone">${x.done?'Doch nochmal drehen':I(IC.check)+'Im Kasten'}</button><button class="btn" data-a="runNav" data-v="1" aria-label="Nächster Shot" ${R.i<l.length-1?'':'disabled'}>${I('M9 18l6-6-6-6')}</button></div>`;
 }
 let sw=null;
@@ -647,7 +752,7 @@ const A={
     const{id,d}=S.sheet,cur=id?S.shoots[id]:null,ll=parseLL(d.ll),n={...(cur||{}),id:id||uid()};SF.forEach(f=>{if(d[f]!==undefined)n[f]=d[f]});
     n.lat=ll?ll[0]:null;n.lng=ll?ll[1]:null;n.ll=d.ll||'';if(!cur){n.status='geplant';n.created=Date.now();n.plan={north:0,items:[defCar()]};n.timeline=[]}
     if(S.pw[n.id])n.plan=S.pw[n.id];
-    put('shoots',n);closeSheet();if(!cur){S.tab='shots';go('s-'+n.id)}
+    S.sunT=null;put('shoots',n);closeSheet();if(!cur){S.tab='shots';go('s-'+n.id)}
   },
   dupShoot(){
     const s=S.shoots[S.route.id];if(!s)return;const nid=uid(),map={};const l=shotsOf(s.id);l.forEach(x=>map[x.id]=uid());
@@ -670,9 +775,9 @@ const A={
   delShoot(){const id=S.sheet.id,s=S.shoots[id],l=shotsOf(id);closeSheet();del('shoots',id);l.forEach(x=>del('shots',x.id));go('shoots');toast('Shooting gelöscht',()=>{put('shoots',s);l.forEach(x=>put('shots',x))})},
   cycleStat(){const s=S.shoots[S.route.id],i=STAT.findIndex(x=>x[0]===(s.status||'geplant'));patch('shoots',s.id,{status:STAT[(i+1)%3][0]})},
   tab(el){S.tab=el.dataset.v;S.sel=null;history.replaceState(null,'','#s-'+S.route.id+'-'+S.tab);render();window.scrollTo({top:0})},
-  newShot(){const l=shotsOf(S.route.id),last=l[l.length-1];openSheet('shot',null,{shootId:S.route.id,title:'',cam:last?.cam||'p3',feq:last?.feq||20,fmt:last?.fmt||'9:16',fps:last?.fps||30,beats:4,angle:'',size:'',move:'',note:'',ideaId:''})},
+  newShot(){const l=shotsOf(S.route.id),last=l[l.length-1];openSheet('shot',null,{shootId:S.route.id,title:'',...(isF(last)?{kind:'foto',lens:last.lens||'',ap:last.ap||'',ss:last.ss||''}:{lens:last?.lens||''}),cam:last?.cam||'p3',feq:last?.feq||20,fmt:last?.fmt||'9:16',fps:last?.fps||30,beats:isF(last)?0:4,angle:'',size:'',move:'',note:'',ideaId:''})},
   editShot(el){const x=S.shots[el.dataset.id];if(x)openSheet('shot',x.id,{...x})},
-  saveShot(){const{id,d}=S.sheet,l=shotsOf(d.shootId);const n={...(id?S.shots[id]:{}),...d,id:id||uid()};delete n._more;delete n._tpl;delete n._tt;if(!id){n.o=(l.length?Math.max(...l.map(x=>x.o??0)):0)+1;n.created=Date.now();n.done=false}put('shots',n);closeSheet()},
+  saveShot(){const{id,d}=S.sheet,l=shotsOf(d.shootId);const n={...(id?S.shots[id]:{}),...d,id:id||uid()};delete n._more;delete n._tpl;delete n._tt;delete n._b;delete n._m;fit(n);if(!id){n.o=(l.length?Math.max(...l.map(x=>x.o??0)):0)+1;n.created=Date.now();n.done=false}put('shots',n);closeSheet()},
   delShot(){const x=S.shots[S.sheet.id];closeSheet();del('shots',x.id);toast('Shot gelöscht',()=>put('shots',x))},
   mvShot(el){const x=S.shots[S.sheet.id],l=shotsOf(x.shootId),i=l.findIndex(y=>y.id===x.id),j=i+(+el.dataset.v);if(j<0||j>=l.length)return;const a=l.map((y,k)=>({...y,o:k}));[a[i].o,a[j].o]=[j,i];a.forEach((y,k)=>{if(y.o!==(l[k].o??-1))put('shots',y)});S.sheet.d.o=a[i].o;toast(`Jetzt Shot ${j+1}`)},
   toggleShot(el){const x=S.shots[el.dataset.id];if(x)put('shots',{...x,done:!x.done})},
@@ -684,7 +789,7 @@ const A={
   pickImg(){$('#file').click()},pickImgs(){$('#files').click()},
   rmImg(){S.sheet.d.img='';if(S.sheet.k==='idea')S.sheet.d.vid='';reSheet()},
   more(){sh()._more=1;reSheet()},
-  tpl(el){const d=sh(),x=TPL[+el.dataset.v];if(!d.title||d.title===d._tt)d.title=x.t;Object.assign(d,{light:x.light||'',cam:x.cam,lens:x.lens||'',feq:x.feq,fmt:'9:16',fps:x.fps,angle:x.angle,size:x.size,move:x.move,beats:x.beats,_tpl:+el.dataset.v,_tt:x.t});reSheet()},
+  tpl(el){const d=sh(),fo=isF(d),x=(fo?FTPL:TPL)[+el.dataset.v];if(!d.title||d.title===d._tt)d.title=x.t;Object.assign(d,{light:x.light||'',cam:x.cam,lens:x.lens||'',feq:x.feq,fmt:x.fmt||'9:16',angle:x.angle,size:x.size},fo?{ap:x.ap,ss:x.ss}:{fps:x.fps,move:x.move,beats:x.beats},{_tpl:+el.dataset.v,_tt:x.t});reSheet()},
   startRun(){const l=runList(S.route.id);if(!l.length)return;const i=l.findIndex(x=>!x.done);S.run={sid:S.route.id,i:i<0?0:i,fin:i<0};openRun()},
   runNav(el){runGo(+el.dataset.v)},
   runDone(){const l=runList(S.run.sid),x=l[S.run.i];if(!x)return;const was=!!x.done;put('shots',{...x,done:!was});
@@ -699,12 +804,22 @@ const A={
   ifl(el){S.ifl=el.dataset.v;render()},itag(el){S.itag=S.itag===el.dataset.v?null:el.dataset.v;render()},
   chip(el){
     const d=sh();if(!d)return;const f=el.dataset.f;let v=el.dataset.n||f==='feq'?+el.dataset.v:el.dataset.v;
+    if(f==='kind'&&isF(d)===(v==='foto'))return;
     if(el.dataset.m){const a=new Set(d[f]||[]);a.has(v)?a.delete(v):a.add(v);d[f]=[...a]}
-    else{d[f]=(String(d[f])===String(v)&&['angle','size','move'].includes(f))?'':v;if(f==='cam'){d.feq=v==='p3'?20:50;d.lens=v==='p3'?'':'p25';if(!CAMS[v].fps.includes(+d.fps))d.fps=30}if(f==='lens')d.feq=v==='p25'?50:28}
+    else{d[f]=(String(d[f])===String(v)&&['angle','size','move','ap','ss'].includes(f))?'':v;if(f==='kind'){if(isF(d)){d._b=d.beats;d._m=d.move;if(!id0()&&d._tpl==null){d.cam='em10';d.lens='p25';d.feq=50;d.fmt='4:5'}}else{d.beats=d._b||4;d.move=d._m||''}delete d._tpl;fit(d)}if(f==='cam'){d.feq=v==='p3'?20:50;d.lens=v==='p3'?'':'p25';if(!CAMS[v].fps.includes(+d.fps))d.fps=30}if(f==='lens')d.feq=v==='p25'?50:28;if(isF(d))fit(d)}
     reSheet();
   },
   tap(){const n=performance.now();if(taps.length&&n-taps[taps.length-1]>2000)taps=[];taps.push(n);if(taps.length>9)taps.shift();const b=$('#tapb');if(taps.length<3){b.textContent='Weiter tippen…';return}const avg=(taps[taps.length-1]-taps[0])/(taps.length-1),bpm=Math.round(60000/avg);sh().bpm=bpm;$('#f-bpm').value=bpm;b.textContent=bpm+' BPM'},
   delTl(el){const s=S.shoots[S.route.id],old=s.timeline||[];patch('shoots',s.id,{timeline:old.filter(x=>x.id!==el.dataset.id)});toast('Eintrag gelöscht',()=>patch('shoots',s.id,{timeline:old}))},
+  async cmpOn(){
+    const sid=S.route.id,D=window.DeviceOrientationEvent;if(!D){toast('Dieses Gerät hat keinen Kompass');return}
+    if(D.requestPermission){let ok='';try{ok=await D.requestPermission()}catch{}if(ok!=='granted'){toast('Kompass ist gesperrt. Schließ die App ganz, starte sie neu und tippe dann auf Erlauben.');return}}
+    const s=S.shoots[sid];if(!s||S.route.id!==sid||S.tab!=='set')return;
+    cmpStop();S.sel=null;S.cmp={sid,n:planOf(s).north||0,got:false,acc:0,t:setTimeout(()=>{if(S.cmp&&!S.cmp.got){cmpStop();render();toast('Kein Kompass gefunden. Stell den Norden von Hand ein.')}},5000)};
+    addEventListener('deviceorientation',onHead);render();window.scrollTo(0,$('.plan').getBoundingClientRect().top+scrollY-$('.tabs').offsetHeight-parseFloat(getComputedStyle($('.tabs')).top)-14);
+  },
+  cmpNo(){cmpStop();render()},
+  cmpOk(){const c=S.cmp,s=c&&S.shoots[c.sid];if(!s||!c.got)return;const n=Math.round(c.n)%360;cmpStop();workPlan(s).north=n;savePlan(s);render();toast('Plan ist ausgerichtet')},
   zoom(el){const v=el.dataset.v,s=S.shoots[S.route.id];if(v==='fit')fitPlan(s,$('#plan'));else S.pv.w=clamp(S.pv.w*(v==='in'?0.75:1.33),4,90);drawPlan()},
   addCam(){const[s,p]=curItem();if(!s)return;const c=carOf(p),n=p.items.filter(i=>i.t==='cam').length,a=(-90+n*55)*RAD,x=r1(c.x+Math.cos(a)*5),y=r1(c.y+Math.sin(a)*5);const it={id:uid(),t:'cam',x,y,r:Math.round(Math.atan2(c.y-y,c.x-x)/RAD),cam:'p3',feq:20,fmt:'9:16',path:'',sweep:90};const l=shotsOf(s.id).filter(x=>!p.items.some(i=>i.shotId===x.id));if(l[0])it.shotId=l[0].id;p.items.push(it);S.sel=it.id;savePlan(s);render()},
   addMark(){const[s,p]=curItem();if(!s)return;const it={id:uid(),t:'mark',kind:'person',label:'',x:r1(S.pv.cx+1.5),y:r1(S.pv.cy+1.5)};p.items.push(it);S.sel=it.id;savePlan(s);render()},
@@ -739,7 +854,7 @@ document.addEventListener('submit',e=>{
 // sheet inputs
 $('#sp').addEventListener('input',e=>{
   const el=e.target,d=sh();if(!d)return;
-  if(el.dataset.r==='freal'){d.feq=+el.value*2;const l=$('#sfl');if(l)l.textContent=focalTxt('em10',d.feq);return}
+  if(el.dataset.r==='freal'){d.feq=+el.value*2;const l=$('#sfl');if(l)l.textContent=camTxt(d);return}
   const f=el.dataset.f;if(!f)return;
   if(f==='link'){const m=el.value.match(/https?:\/\/\S+/);if(m&&m[0]!==el.value.trim()){el.value=m[0]}}
   d[f]=el.value;
@@ -750,7 +865,9 @@ $('#sp').addEventListener('input',e=>{
 $('#sp').addEventListener('change',e=>{if(e.target.dataset.r==='freal')reSheet()});
 // panel inputs (in #app)
 $('#app').addEventListener('input',e=>{
-  const el=e.target,r=el.dataset.r;if(!r||S.route.v!=='shoot')return;const[s,p,it]=curItem();if(!s)return;
+  const el=e.target,r=el.dataset.r;if(!r||S.route.v!=='shoot')return;
+  if(r==='sun'){const s=S.shoots[S.route.id];if(!s)return;S.sunT={sid:s.id,m:+el.value};$('#sunl').innerHTML=sunLbl(s,S.sunT.m);drawPlan();return}
+  const[s,p,it]=curItem();if(!s)return;
   if(r==='north'){p.north=+el.value;const c=document.querySelector('.compass svg');if(c)c.style.transform=`rotate(${p.north}deg)`;el.previousElementSibling.textContent=`Norden ausrichten · ${p.north}°`;drawPlan();return}
   if(!it)return;
   if(r==='freal'){setSpec('feq',+el.value*2,false);const l=$('#fl');if(l)l.textContent=focalTxt('em10',+el.value*2)}
@@ -760,7 +877,7 @@ $('#app').addEventListener('input',e=>{
   drawPlan();
 });
 $('#app').addEventListener('change',e=>{
-  const el=e.target,r=el.dataset.r;if(!r||S.route.v!=='shoot')return;const[s,p,it]=curItem();if(!s)return;
+  const el=e.target,r=el.dataset.r;if(!r||r==='sun'||S.route.v!=='shoot')return;const[s,p,it]=curItem();if(!s)return;
   if(r==='north'||r==='sweep'||r==='label'){savePlan(s);return}
   if(!it)return;
   if(r==='freal'){setSpec('feq',+el.value*2,true);$('#panel').innerHTML=panelH(s)}
@@ -773,8 +890,9 @@ addEventListener('hashchange',()=>{const o=S.route.v+S.route.id;readRoute();rend
 // iOS beendet Apps im Hintergrund. Offene Formulare und der Set-Modus werden deshalb gemerkt.
 const KEY='shoot-planer-stand';
 function remember(){try{localStorage.setItem(KEY,JSON.stringify({at:Date.now(),hash:location.hash,tab:S.tab,ifl:S.ifl,run:S.run,sheet:S.sheet&&!['backup','assign'].includes(S.sheet.k)?{k:S.sheet.k,id:S.sheet.id,d:S.sheet.d}:null}))}catch{}}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)remember();else{stayAwake();if(!S.sheet&&!S.run&&!S.drag)render()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){cmpStop();remember()}else{stayAwake();if(!S.sheet&&!S.run&&!S.drag)render()}});
 addEventListener('pagehide',remember);
+addEventListener('online',()=>{for(const k in wxTry)if(!wxTry[k].run)delete wxTry[k];if(!S.sheet&&!S.run&&!S.cmp)render()});
 let last={};try{last=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
 if(Date.now()-(last.at||0)>12*36e5)last={};
 if(last.hash&&!location.hash)history.replaceState(null,'',last.hash);

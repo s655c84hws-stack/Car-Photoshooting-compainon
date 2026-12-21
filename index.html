@@ -78,14 +78,23 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 
 /* shoot */
 .back{display:flex;align-items:center;gap:4px;color:var(--mut);background:none;border:0;padding:0;min-height:44px;font-size:15px}
-.sh-head{display:grid;gap:8px;margin-bottom:12px}
-.sh-head h1{font-size:clamp(32px,9vw,52px);overflow-wrap:anywhere}
+.sh-top{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center}
+.sh-top .back{justify-self:start}
+.sh-t{font-size:clamp(26px,7.4vw,44px);overflow-wrap:anywhere;margin:4px 0 6px}
+.stsel{position:relative;display:block}
+.stsel select{appearance:none;-webkit-appearance:none;min-height:44px;width:auto;padding:0 38px 0 14px;font-size:16px;font-weight:650;background:var(--s2);color:var(--ink)}
+.stsel svg{position:absolute;right:12px;top:13px;width:18px;height:18px;pointer-events:none}
+.stsel.gedreht select{color:#a9bcf5}.stsel.gepostet select{color:#9fe0b8}
+.sumr{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;padding:4px 0 12px;min-height:44px;line-height:1.35}
+.sumr b{display:block;color:var(--red);font-size:15px}.sumr em{display:block;font-style:normal;font-size:15px}
+.sumr i{display:flex;align-items:center;gap:4px;font-style:normal;font-size:14px;font-weight:650;color:var(--mut);flex:none}.sumr i svg{width:18px;height:18px}
+.inpl{grid-column:2/-1;justify-self:start;display:flex;align-items:center;gap:7px;min-height:44px;margin:-6px 0 -10px;padding:0 12px 0 0;background:none;border:0;font-size:14px;font-weight:650;color:var(--ink)}.inpl svg.i{width:18px;height:18px;color:var(--red)}
 .strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:4px 0 14px}
 .cell{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:2px;text-decoration:none;text-align:left}
 .cell small{font-size:13px;color:var(--dim)}
 .cell b{font-weight:650;font-size:15px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
-.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px;position:sticky;top:calc(6px + env(safe-area-inset-top,0px));z-index:5;margin-bottom:14px}
-.tabs button{min-height:40px;border:0;border-radius:10px;background:none;color:var(--mut);font-weight:650;font-size:15px}
+.tabs{display:grid;grid-template-columns:1fr 1fr 1fr auto;background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px;position:sticky;top:calc(6px + env(safe-area-inset-top,0px));z-index:5;margin-bottom:14px}
+.tabs button{min-height:40px;border:0;border-radius:10px;background:none;color:var(--mut);font-weight:650;font-size:15px;padding:0 10px}
 .tabs button[aria-pressed=true]{background:var(--s3);color:var(--ink)}
 
 .edit{margin-bottom:14px;background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:12px 14px 14px}
@@ -188,8 +197,8 @@ input[type=range]{width:100%;accent-color:var(--red);height:32px}
 nav.nb{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0f1011ee;border-top:1px solid var(--line);padding:8px 16px calc(8px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:1fr 1fr 1fr auto;align-items:center;gap:10px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 nav.nb a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;font-weight:650;color:var(--dim);text-decoration:none;min-height:48px;justify-content:center}
 nav.nb a[aria-current=page]{color:var(--ink)}
-.fab{width:58px;height:58px;border-radius:18px;background:var(--red);border:0;color:#fff;display:grid;place-items:center;box-shadow:0 8px 24px #ff3d2e44}
-.fab svg.i{width:28px;height:28px}
+.fab{align-content:center;gap:1px;font-size:12px;font-weight:700;width:64px;height:58px;border-radius:18px;background:var(--red);border:0;color:#fff;display:grid;place-items:center;box-shadow:0 8px 24px #ff3d2e44}
+.fab svg.i{width:24px;height:24px}
 
 /* sheet */
 .sheet{position:fixed;inset:0;z-index:40;display:none}
@@ -211,7 +220,7 @@ nav.nb a[aria-current=page]{color:var(--ink)}
 
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#111;border-radius:14px;padding:6px 6px 6px 16px;display:none;align-items:center;gap:12px;z-index:60;width:max-content;font-weight:600;font-size:15px;max-width:calc(100vw - 32px)}
 .toast.on{display:flex}
-.toast span{flex:1 1 auto}body.running .toast{bottom:auto;top:calc(64px + env(safe-area-inset-top,0px))}button.thumb{border:0;padding:0}
+.toast span{flex:1 1 auto;padding:4px 10px 4px 0}body.running .toast{bottom:auto;top:calc(64px + env(safe-area-inset-top,0px))}button.thumb{border:0;padding:0}
 .toast button{flex:none;background:#111;color:#fff;border:0;border-radius:10px;min-height:40px;padding:0 14px;font-weight:700}
 .load{color:var(--mut);padding:40px 0;text-align:center}
 .barw{position:relative;padding-top:22px}
@@ -298,7 +307,7 @@ body.running{overflow:hidden}
   <a href="#shoots" id="nv-shoots"><svg class="i" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3"/></svg>Shoots</a>
   <a href="#spots" id="nv-spots"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Spots</a>
   <a href="#ideen" id="nv-ideen"><svg class="i" viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4-6 4z"/></svg>Ideen</a>
-  <button class="fab" data-a="quick" aria-label="Idee festhalten"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="fab" data-a="fab" aria-label="Anlegen" disabled><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Neu</span></button>
 </nav>
 
 <div class="sheet" id="sheet"><div class="scrim" data-a="close"></div><div class="sp" role="dialog" aria-modal="true" id="sp"></div></div>
